@@ -140,8 +140,13 @@ function Get-LavkaServer {
         $request.Timeout=1500; $request.ReadWriteTimeout=1500; $request.AllowAutoRedirect=$false; $request.Proxy=$null
         $response=$request.GetResponse()
         if ($response.ContentLength -gt 2048) { return $false }
-        $reader=New-Object IO.StreamReader($response.GetResponseStream())
-        try { $buffer=New-Object char[] 2049; $count=$reader.ReadBlock($buffer,0,2049); if ($count -gt 2048) { return $false }; $text=New-Object string($buffer,0,$count) } finally { $reader.Dispose() }
+        $input=$response.GetResponseStream()
+        try {
+            $buffer=New-Object byte[] 2049; $count=0
+            while ($count -lt $buffer.Length) { $read=$input.Read($buffer,$count,$buffer.Length-$count); if ($read -eq 0) { break }; $count+=$read }
+            if ($count -gt 2048) { return $false }
+            $text=[Text.Encoding]::UTF8.GetString($buffer,0,$count)
+        } finally { $input.Dispose() }
         $data=$text | ConvertFrom-Json
         return ($data.app -eq 'lavka-shop-game' -and $data.installation -eq $Installation)
     } catch { return $false } finally { if ($response) { $response.Dispose() } }

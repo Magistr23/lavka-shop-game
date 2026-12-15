@@ -1,5 +1,6 @@
 ﻿param([int]$Port=4177,[switch]$NoOpen,[switch]$Portable)
 $ErrorActionPreference='Stop'
+if ($env:LAVKA_NO_OPEN -eq '1') { $NoOpen=$true }
 [Console]::OutputEncoding=New-Object Text.UTF8Encoding($false)
 . (Join-Path $PSScriptRoot 'bootstrap.ps1')
 $root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
@@ -16,7 +17,10 @@ try {
     $local=Join-Path $root '.local'; [void][IO.Directory]::CreateDirectory($local)
     try { $lock=[IO.File]::Open((Join-Path $local 'launcher.lock'),[IO.FileMode]::OpenOrCreate,[IO.FileAccess]::ReadWrite,[IO.FileShare]::None) }
     catch {
-        if ($_.Exception -is [UnauthorizedAccessException]) { throw 'Нет прав на папку игры. Распакуйте её в Документы или Загрузки.' }
+        $cause=$_.Exception
+        while ($cause.InnerException) { $cause=$cause.InnerException }
+        if ($cause -is [UnauthorizedAccessException]) { throw 'Нет прав на папку игры. Распакуйте её в Документы или Загрузки.' }
+        if ($cause -isnot [IO.IOException]) { throw }
         for ($i=0;$i -lt 40;$i++) {
             Start-Sleep -Milliseconds 500
             if (Get-LavkaServer $Port $installation) {
@@ -30,7 +34,8 @@ try {
     $arch=Get-NativeArchitecture
     $spec=Get-RuntimeSpec (Join-Path $PSScriptRoot 'runtime.json') $arch
     $node=Resolve-Node $spec (Join-Path $local 'runtime') -Portable:$Portable
-    Write-Host 'Готово. Сейчас откроется браузер. Чтобы остановить игру, закройте это окно.'
+    if ($NoOpen) { Write-Host 'Готово. Адрес игры появится ниже. Чтобы остановить игру, закройте это окно.' }
+    else { Write-Host 'Готово. Сейчас откроется браузер. Чтобы остановить игру, закройте это окно.' }
     $env:PORT=[string]$Port
     $arguments=@((Join-Path $PSScriptRoot 'serve.mjs'))
     if ($NoOpen) { $arguments+='--no-open' }
