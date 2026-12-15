@@ -65,7 +65,9 @@ with sync_playwright() as pw:
     expect(page.locator('#day-label')).to_contain_text('День 2')
     note('Plan → purchase → double-click trade settles exactly once; reload persists')
 
+    page.evaluate('scrollTo(0,500)')
     page.locator('.main-nav [data-view=learning]').click()
+    assert page.evaluate('scrollY') == 0, 'Navigation must show the new section from its top'
     expect(page.locator('h1')).to_have_text('Советник учится у покупателей.')
     assert state(page)['learning']['updates'] == 1
     assert state(page)['learning']['estimates']['bread'] != 9
@@ -111,6 +113,7 @@ with sync_playwright() as pw:
     assert state(page)['level'] == 1
     note('Expansion actually charges capital and changes level')
     page.locator('.main-nav [data-view=analytics]').click()
+    expect(page.locator('#toast')).not_to_be_visible(timeout=10000)
     page.screenshot(path=str(SHOTS / '04-results.png'), full_page=True)
 
     # Actual IndexedDB concurrent transactions, no mocked storage backend.
