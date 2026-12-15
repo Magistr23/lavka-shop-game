@@ -1,0 +1,43 @@
+"""Focused UI tests for the requested first-day tutorial. Server on port 4177."""
+import os,sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright, expect
+sys.stdout.reconfigure(encoding='utf-8')
+
+URL=os.environ.get('LAVKA_TEST_URL','http://127.0.0.1:4177')
+with sync_playwright() as p:
+    browser=p.chromium.launch()
+    ctx=browser.new_context(viewport={'width':1440,'height':1080})
+    page=ctx.new_page()
+    page.goto(URL)
+    expect(page.locator('h1')).to_have_text('От первой закупки до своей сети.')
+    page.screenshot(path=str(Path(__file__).resolve().parents[1]/'docs/screenshots/06-first-day-help.png'),full_page=True)
+    page.get_by_role('button',name='Начать первый день',exact=True).click()
+    expect(page.locator('#qty-bread')).to_be_visible()
+    page.reload()
+    expect(page.locator('#qty-bread')).to_be_visible()
+    page.locator('[data-action=new-game]').click()
+    page.locator('[data-action=close-modal]').last.click()
+    expect(page.locator('#qty-bread')).to_be_visible()
+    page.locator('[data-action=new-game]').click()
+    page.locator('[data-action=confirm-modal]').click()
+    expect(page.locator('h1')).to_have_text('От первой закупки до своей сети.')
+    page.get_by_role('button',name='Начать первый день',exact=True).click()
+    page.locator('[data-action=plan]').click()
+    page.locator('[data-action=buy]').click()
+    expect(page.locator('#toast')).to_contain_text('Товары оплачены')
+    page.locator('[data-action=trade]').click()
+    expect(page.locator('#modal-title')).to_have_text('День 1 закрыт')
+    page.locator('[data-action=close-modal]').last.click()
+    page.goto(URL)
+    expect(page.locator('#day-label')).to_contain_text('День 2')
+    expect(page.locator('#qty-bread')).to_be_visible()
+    page.goto(URL+'/#help')
+    expect(page.get_by_role('button',name='Вернуться в магазин',exact=True)).to_be_visible()
+    # Separate storage context for an untouched day-one direct link.
+    other=browser.new_context();direct=other.new_page();direct.goto(URL+'/#shop')
+    expect(direct.locator('#qty-bread')).to_be_visible()
+    direct.goto(URL+'/#not-a-section')
+    expect(direct.locator('h1')).to_have_text('От первой закупки до своей сети.')
+    browser.close()
+print('PASS: first-day help, explicit route, refresh, reset/cancel, day-two resume')

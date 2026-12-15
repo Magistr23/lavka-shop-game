@@ -3,6 +3,7 @@ Run the local server first, then python tests/browser_test.py.
 No production data, no external requests, no paid services.
 """
 import json
+import os
 import sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
@@ -11,7 +12,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 ROOT = Path(__file__).resolve().parents[1]
 SHOTS = ROOT / 'docs' / 'screenshots'
 SHOTS.mkdir(parents=True, exist_ok=True)
-URL = 'http://127.0.0.1:4177'
+URL = os.environ.get('LAVKA_TEST_URL','http://127.0.0.1:4177')
 passed = []
 
 def note(name):
@@ -22,7 +23,7 @@ def state(page):
     return page.evaluate("async()=>{const {GameStore}=await import('/store.js');const s=new GameStore();return (await s.open()).game;}")
 
 def ready(page):
-    page.goto(URL)
+    page.goto(URL+'/#shop')
     expect(page.locator('#save-status')).to_have_text('Сохранено в браузере')
 
 with sync_playwright() as pw:
@@ -183,7 +184,7 @@ with sync_playwright() as pw:
 
     memory = browser.new_context()
     memory.add_init_script("Object.defineProperty(window,'indexedDB',{value:{open(){throw new Error('test denied')}}})")
-    p = memory.new_page();p.goto(URL)
+    p = memory.new_page();p.goto(URL+'/#shop')
     expect(p.locator('#save-status')).to_have_text('Только в памяти')
     expect(p.locator('#storage-banner')).to_contain_text('перед закрытием скачайте JSON')
     p.locator('[data-action=plan]').click();p.locator('[data-action=buy]').click()
