@@ -58,7 +58,8 @@ with sync_playwright() as pw:
     page.locator('[data-action=trade]').dblclick(delay=10)
     expect(page.locator('#modal-title')).to_have_text('День 1 закрыт')
     assert state(page)['day'] == 2
-    page.screenshot(path=str(SHOTS / '02-day-report.png'), full_page=True)
+    page.evaluate('getSelection()?.removeAllRanges()')
+    page.screenshot(path=str(SHOTS / '02-day-report.png'), full_page=False)
     page.locator('[data-action=close-modal]').last.click()
     page.reload()
     expect(page.locator('#day-label')).to_contain_text('День 2')
