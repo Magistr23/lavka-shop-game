@@ -3,7 +3,13 @@ import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBrowser } from "./open-browser.mjs";
+import { createHash } from "node:crypto";
 const root = fileURLToPath(new URL("../dist/", import.meta.url));
+const installation = createHash("sha256")
+  .update(
+    path.resolve(root).replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase(),
+  )
+  .digest("hex");
 export function parsePort(raw) {
   if (raw === undefined) return 4177;
   if (!/^\d+$/.test(raw) || Number(raw) < 1 || Number(raw) > 65535)
@@ -30,6 +36,21 @@ export async function startServer({
         return res.end();
       }
       const url = new URL(req.url, "http://localhost");
+      if (url.pathname === "/__lavka_health") {
+        res.writeHead(200, {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+        });
+        return res.end(
+          req.method === "HEAD"
+            ? undefined
+            : JSON.stringify({
+                app: "lavka-shop-game",
+                version: "1.2.0",
+                installation,
+              }),
+        );
+      }
       const file = path.resolve(
         root,
         "." +

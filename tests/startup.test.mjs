@@ -68,6 +68,9 @@ test("server is reachable before opening browser; requests do not reopen it; opt
   t.after(() => server.close());
   await opening;
   assert.equal(calls, 1);
+  const health = await (await fetch(url + "/__lavka_health")).json();
+  assert.equal(health.app, "lavka-shop-game");
+  assert.match(health.installation, /^[a-f0-9]{64}$/);
   assert.equal((await fetch(url)).status, 200);
   assert.equal(calls, 1);
   const head = await fetch(url, { method: "HEAD" });
